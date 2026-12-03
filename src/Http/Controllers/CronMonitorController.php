@@ -1,14 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use JkOster\CronMonitor\CronMonitorRepository;
+use JkOster\CronMonitor\Models\CronMonitor;
 use JkOster\CronMonitor\Models\Enums\IncomingPingStatus;
 
 class CronMonitorController extends Controller
 {
-    public function ping(Request $request, string $hash, string $status = '')
+    public function ping(Request $request, string $hash, string $status = ''): JsonResponse
     {
         $monitor = CronMonitorRepository::getByHash($hash);
 
@@ -35,7 +39,7 @@ class CronMonitorController extends Controller
         return response()->json(['message' => 'not found'], 404);
     }
 
-    public function status(string $hash)
+    public function status(string $hash): JsonResponse
     {
         $monitor = CronMonitorRepository::getByHash($hash);
         if ($monitor) {
