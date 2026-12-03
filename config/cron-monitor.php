@@ -1,8 +1,12 @@
 <?php
 
+use JkOster\CronMonitor\Models\CronMonitor;
+use JkOster\CronMonitor\Notifications\Notifiable;
+use JkOster\CronMonitor\Notifications\Notifications\CronCheckFailed;
+use JkOster\CronMonitor\Notifications\Notifications\CronCheckRecovered;
+
 // config for JkOster/CronMonitor
 return [
-    'base_url' => env('APP_URL'),
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     'api' => [
@@ -20,8 +24,8 @@ return [
         'enabled' => true,
 
         'notifications' => [
-            \JkOster\CronMonitor\Notifications\Notifications\CronCheckFailed::class => ['slack', 'mail'],
-            \JkOster\CronMonitor\Notifications\Notifications\CronCheckRecovered::class => ['slack', 'mail'],
+            CronCheckFailed::class => ['slack', 'mail'],
+            CronCheckRecovered::class => ['slack', 'mail'],
         ],
 
         'mail' => [
@@ -36,7 +40,7 @@ return [
          * Here you can specify the notifiable to which the notifications should be sent. The default
          * notifiable will use the variables specified in this config file.
          */
-        'notifiable' => \JkOster\CronMonitor\Notifications\Notifiable::class,
+        'notifiable' => Notifiable::class,
 
         /*
          * The date format used in notifications.
@@ -49,5 +53,5 @@ return [
      * own model here. The only requirement is that it should extend
      * `JkOster\CronMonitor\Models\CronMonitor`.
      */
-    'monitor_model' => \JkOster\CronMonitor\Models\CronMonitor::class,
+    'monitor_model' => CronMonitor::class,
 ];
