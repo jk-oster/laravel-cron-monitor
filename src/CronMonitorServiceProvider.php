@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor;
 
 use Illuminate\Support\Facades\Route;
@@ -38,6 +40,8 @@ class CronMonitorServiceProvider extends ServiceProvider
     public function register()
     {
         $this->mergeConfigFrom(__DIR__.'/../config/cron-monitor.php', 'cron-monitor');
+
+        $this->app->singleton(CronMonitorRepository::class);
 
         if (config('cron-monitor.api.enabled')) {
             $this->registerApiRoutes();
