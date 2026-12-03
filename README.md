@@ -11,8 +11,8 @@ Inspired by [spatie/uptime-monitor](https://github.com/spatie/laravel-uptime-mon
 
 ## Requirements
 
-* PHP 8.1 or newer
-* laravel 10 or 11
+* PHP 8.3 or newer
+* laravel 13
 * A database connection for the `cron_monitors` table
 * A Slack webhook URL only if you enable the Slack channel
 
@@ -81,21 +81,12 @@ The [usage guide](docs/usage.md) lists every status and response.
 
 ## Schedule the health check
 
-Run the check every minute. On laravel 11, add it to `routes/console.php`:
+Run the check every minute. Add it to `routes/console.php`:
 
 ```php
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('cron-monitor:process-checks')->everyMinute();
-```
-
-On laravel 10, add it to `app/Console/Kernel.php`:
-
-```php
-protected function schedule(Schedule $schedule): void
-{
-    $schedule->command('cron-monitor:process-checks')->everyMinute();
-}
 ```
 
 The scheduler itself has to run. Use `php artisan schedule:work` locally and the usual cron entry in production.

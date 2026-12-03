@@ -37,8 +37,8 @@ The [overview](/overview.md) explains the ping and health check flow. The [usage
 
 ## Requirements
 
-* PHP 8.1 or newer
-* laravel 10 or 11
+* PHP 8.3 or newer
+* laravel 13
 * A database table for monitors
 
 ## Installation
@@ -100,7 +100,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('cron-monitor:process-checks')->everyMinute();
 ```
 
-The scheduler has to run for the check to happen. On laravel 10, put the same command in `app/Console/Kernel.php` instead.
+The scheduler has to run for the check to happen. Add it to `routes/console.php`.
 
 ## Next steps
 
