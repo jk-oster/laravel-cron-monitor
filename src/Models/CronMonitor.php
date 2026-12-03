@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,7 +21,6 @@ class CronMonitor extends Model
         'name',
         'description',
         'enabled',
-        'public',
         'hash',
         'status',
         'frequency_in_minutes',
@@ -36,7 +37,6 @@ class CronMonitor extends Model
 
     protected $casts = [
         'enabled' => 'boolean',
-        'public' => 'boolean',
         'last_check_date' => 'datetime',
         'last_check_failed_date' => 'datetime',
         'status_last_change_date' => 'datetime',
@@ -64,8 +64,14 @@ class CronMonitor extends Model
     {
         parent::boot();
 
-        self::creating(function ($model) {
-            $model->hash = (string) Str::uuid();
+        self::creating(function (CronMonitor $model) {
+            if (empty($model->hash)) {
+                $model->hash = (string) Str::uuid();
+            }
+
+            if (empty($model->timezone)) {
+                $model->timezone = (string) config('cron-monitor.timezone', 'UTC');
+            }
         });
     }
 }

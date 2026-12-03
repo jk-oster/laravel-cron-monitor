@@ -39,7 +39,7 @@ class CronMonitorRepository
 
     public static function getForUptimeCheck(): CronMonitorCollection
     {
-        $monitors = self::query()->get()->filter->shouldCheckUptime();
+        $monitors = self::query()->get()->filter->shouldCheckDown();
 
         return CronMonitorCollection::make($monitors)->sortByName();
     }

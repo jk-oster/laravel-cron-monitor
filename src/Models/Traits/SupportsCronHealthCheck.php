@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor\Models\Traits;
 
 use Carbon\Carbon;
@@ -63,24 +65,26 @@ trait SupportsCronHealthCheck
         return $this->next_due_date && $this->next_due_date->isPast();
     }
 
-    public function calculateNextDueDate(?\DateTime $currentTime = null, \DateTimeZone|string|null $tz = null): \DateTime
+    public function calculateNextDueDate(?DateTime $currentTime = null, \DateTimeZone|string|null $tz = null): DateTime
     {
+        $tz = $tz ?? $this->timezone ?? config('cron-monitor.timezone', 'UTC');
+
         $currentTime = $currentTime ? (new Carbon($currentTime))->setTimezone($tz) : Carbon::now($tz);
 
         if ($this->cron_expression && $this->last_check_date && CronExpression::isValidExpression($this->cron_expression)) {
             $cron = new CronExpression($this->cron_expression);
 
-            return $cron->getNextRunDate($currentTime, $tz);
+            return $cron->getNextRunDate($currentTime, 0, false, $tz);
         } else {
-            return $currentTime->addMinutes($this->frequency_in_minutes)->toDateTime();
+            return $currentTime->addMinutes((int) $this->frequency_in_minutes)->toDateTime();
         }
     }
 
-    public function calculateNextDueDateWithGracePeriod(?\DateTime $currentTime = null, \DateTimeZone|string|null $tz = null): \DateTime
+    public function calculateNextDueDateWithGracePeriod(?DateTime $currentTime = null, \DateTimeZone|string|null $tz = null): DateTime
     {
         $nextDueDate = new Carbon($this->calculateNextDueDate($currentTime, $tz));
 
-        return $nextDueDate->addMinutes($this->grace_period);
+        return $nextDueDate->addMinutes((int) ($this->grace_period_in_minutes ?? 0));
     }
 
     public function cronMonitorStatusReceived(string $incomingPingStatus, ?Request $request = null): string
@@ -100,7 +104,7 @@ trait SupportsCronHealthCheck
             throw InvalidPingStatus::receivedPingStatusIsInvalid($incomingPingStatus);
         }
 
-        event(new IncomingPingReceivedEvent($this, $incomingPingStatus, $request->all() ?? [], $request->ip()));
+        event(new IncomingPingReceivedEvent($this, $incomingPingStatus, $request?->all() ?? [], $request?->ip()));
 
         $newStatus = $statusMapping[$incomingPingStatus];
         $tz = $this->timezone;
@@ -174,7 +178,7 @@ trait SupportsCronHealthCheck
         $this->last_check_failed_date = Carbon::now($this->timezone);
         $this->save();
 
-        event(new CronCheckFailedEvent($this, $request->all() ?? []));
+        event(new CronCheckFailedEvent($this, $request?->all()));
     }
 
     public function setFailureReason(?Request $request = null): void
@@ -222,7 +226,7 @@ trait SupportsCronHealthCheck
     {
         $tz = $this->timezone;
         $this->status = CronMonitorStatus::STARTED;
-        $this->next_due_date = Carbon::now(config('app.timezone', 'UTC'))->addMinutes($this->grace_period_in_minutes);
+        $this->next_due_date = Carbon::now($this->timezone)->addMinutes((int) $this->grace_period_in_minutes);
         $this->save();
     }
 
