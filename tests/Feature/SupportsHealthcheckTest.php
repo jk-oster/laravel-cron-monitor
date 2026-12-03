@@ -76,7 +76,7 @@ class SupportsCronMonitorTest extends TestCase
         $this->monitor->timezone = 'UTC';
     }
 
-    public function testShouldCheckDown()
+    public function test_should_check_down()
     {
         // Test when CronMonitor is enabled and next_due_date is in the past
         $this->monitor->enabled = true;
@@ -97,7 +97,7 @@ class SupportsCronMonitorTest extends TestCase
         $this->assertFalse($this->monitor->shouldCheckDown());
     }
 
-    public function testCheckHealthStatus()
+    public function test_check_health_status()
     {
         // Test UNKNOWN status when last_check is null
         $this->monitor->last_check_date = null;
@@ -138,7 +138,7 @@ class SupportsCronMonitorTest extends TestCase
         $this->assertEquals(CronMonitorStatus::DOWN, $this->monitor->checkHealthStatus());
     }
 
-    public function testCronMonitorStatusReceived()
+    public function test_cron_monitor_status_received()
     {
         $request = new Request;
 
@@ -193,7 +193,7 @@ class SupportsCronMonitorTest extends TestCase
         $this->assertEquals('Test failure', $this->monitor->failure_reason);
     }
 
-    public function testCronMonitorHasFailed()
+    public function test_cron_monitor_has_failed()
     {
         $request = new Request(['reason' => 'Test failure', 'status' => IncomingPingStatus::ERROR]);
         $this->monitor->cronMonitorHasFailed($request);
@@ -203,7 +203,7 @@ class SupportsCronMonitorTest extends TestCase
         $this->assertNotNull($this->monitor->last_check_failed_date);
     }
 
-    public function testCronMonitorHasRecovered()
+    public function test_cron_monitor_has_recovered()
     {
         $this->monitor->status = CronMonitorStatus::DOWN;
         $this->monitor->last_check_failed_date = now()->subMinutes(10);

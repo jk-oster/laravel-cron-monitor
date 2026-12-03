@@ -2,6 +2,7 @@
 
 namespace JkOster\CronMonitor\Commands;
 
+use JkOster\CronMonitor\CronMonitorCollection;
 use JkOster\CronMonitor\CronMonitorRepository;
 
 class ProcessCronCheck extends BaseCommand
@@ -28,7 +29,7 @@ class ProcessCronCheck extends BaseCommand
     {
         $force = $this->option('force');
 
-        /** @var \JkOster\CronMonitor\CronMonitorCollection $cronMonitors */
+        /** @var CronMonitorCollection $cronMonitors */
         $cronMonitors = CronMonitorRepository::getEnabled();
 
         $this->comment('Start checking health of '.count($cronMonitors).' cron monitors...');
