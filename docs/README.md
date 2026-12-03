@@ -1,171 +1,110 @@
 ---
+type: Guide
 title: "Getting started"
-description: "Laravel package to monitor external cron jobs similat to spatie uptime monitor"
-home: false
-footer: "Made with ❤️ by <a href='https://jakobosterberger.com'>Jakob Osterberger</a> (c) 2024"
-footerHtml: true
+description: "Install the cron monitor package, publish its config and migration, and send the first ping."
+home: true
+heroText: "Cron Monitor for laravel"
+tagline: "Know when a cron job did not run, and when it came back."
 actions:
-  - text: Get Started
-    link: "/#installation"
+  - text: Get started
+    link: "/overview.md"
     type: primary
-  - text: Usage Guide
-    link: "/usage.html"
+  - text: API reference
+    link: "/reference.md"
     type: secondary
 features:
-  - title: Simplicity
-    details: Easy to use fluent API for creating trends and reports with sensible defaults.
-  - title: Flexibility
-    details: Can be used from simple trends up to complex reporting analysis through using Closures.
-  - title: Compatible
-    details: Package is to the biggest part compatible with the Laravel-Trend package.
+  - title: One URL per job
+    details: "A cron job sends a GET or POST request to a ping URL. Success, error, started, and unknown are separate states."
+  - title: Schedule aware
+    details: "Set a frequency in minutes or a cron expression. The next due date is recalculated after every ping."
+  - title: Mail and Slack
+    details: "Notification classes and channels are configured per event in config/cron-monitor.php."
+footer: "Made with ❤️ by <a href='https://jakobosterberger.com'>Jakob Osterberger</a> (c) 2024"
+footerHtml: true
 next:
-  text: Usage Guide
-  link: /usage.html
+  text: How it works
+  link: /overview.md
+resource: config/cron-monitor.php
+tags: [installation, getting-started]
+timestamp: 2026-12-03T00:00:00+01:00
 ---
 
-::: warning
-🏗️ This Page Under Construction and not ready for use yet!
-:::
+# Getting started
 
-## Introduction
+This package watches cron jobs that run outside your laravel application. The job calls one URL when it finishes. A scheduled command checks whether the next ping arrived and marks the monitor as down when it did not.
 
-Laravel-cron-monitor is a laravel package that provides a powerful, easy to configure cron job monitors.
-It will notify you when your cron job does not execute on time or takes too long (and when it comes back up).
-Under the hood, the package leverages Laravel native notifications, so it's easy to use Slack, Telegram or your preferred notification provider.
-
-## How does it work?
-
-When creating a cron monitor a unique identifier (UUID) for your cron job is creted.
-All your cron job needs to do is to send a ping with this identifier to the application when the cron job has successfully finished.
-Moreover, you can not only monitor if your cron jobs are running punctually and successfully but you can also check that their execution time does not exceed a defined limit.
-
-For more details read the [overview](./overview.md) page.
+The [overview](/overview.md) explains the ping and health check flow. The [usage guide](/usage.md) lists every endpoint and status.
 
 ## Requirements
 
-This cron monitor package requires **PHP 8** or higher and **Laravel 8** or higher. The ``php-intl`` must be installed.
+* PHP 8.1 or newer
+* laravel 10 or 11
+* A database table for monitors
 
 ## Installation
 
-This package is meant to be installed into an existing Laravel application.
-If you're not familiar with Laravel head over to the [official documentation](https://laravel.com/docs/) to learn how to set up and use this amazing framework.
-
-Standing in the directory of an existing Laravel application you can install the package via composer:
-
 ```bash
-composer require spatie/laravel-cron-monitor
+composer require jk-oster/laravel-cron-monitor
 ```
 
-The package will automatically register itself.
-
-To publish the config file to ``config/cron-monitor.php`` run:
+Publish the config file and the migration, then migrate:
 
 ```bash
-php artisan vendor:publish --provider="JkOster\CronMonitor\CronMonitorServiceProvider"
-```
-
-## Configuring Cron Monitor Package
-
-The default contents of the configuration looks like this:
-
-```php
-<?php
-
-// config for JkOster/CronMonitor
-return [
-    /**
-     * Base URL of your application
-     */
-    'base_url' => env('APP_URL'),
-
-    /**
-     * Timezone of your application
-     */
-    'timezone' => env('APP_TIMEZONE', 'UTC'),
-
-    /**
-     * API configuration for incoming pings from cron jobs
-     */
-    'api' => [
-        /**
-         * Enables default package API route for receiving pings
-         */
-        'enabled' => true,
-
-        /**
-         * Url prefix for the API endpoint
-         */
-        'prefix' => 'cron-monitor',
-
-        /**
-         * Configure any middlewares that the API should use
-         */
-        'middleware' => [],
-    ],
-
-    /*
-     * You can get notified when specific events occur. Out of the box you can use 'mail'
-     * and 'slack'. Of course you can also specify your own notification classes.
-     */
-    'notifications' => [
-
-        /**
-         * Enables sending of notifications through the default notifiable
-         */
-        'enabled' => true,
-
-        'notifications' => [
-            \JkOster\CronMonitor\Notifications\Notifications\CronCheckFailed::class => ['slack', 'mail'],
-            \JkOster\CronMonitor\Notifications\Notifications\CronCheckRecovered::class => ['slack', 'mail'],
-        ],
-
-        'mail' => [
-            'to' => ['your@email.com'],
-        ],
-
-        'slack' => [
-            'webhook_url' => env('CRON_MONITOR_SLACK_WEBHOOK_URL', ''),
-        ],
-
-        /*
-         * Here you can specify the notifiable to which the notifications should be sent. The default
-         * notifiable will use the variables specified in this config file.
-         */
-        'notifiable' => \JkOster\CronMonitor\Notifications\Notifiable::class,
-
-        /*
-         * The date format used in notifications.
-         */
-        'date_format' => 'd/m/Y',
-    ],
-
-    /*
-     * To add or modify behaviour to the Monitor model you can specify your
-     * own model here. The only requirement is that it should extend
-     * `\JkOster\CronMonitor\Models\CronMonitor`.
-     */
-    'monitor_model' => \JkOster\CronMonitor\Models\CronMonitor::class,
-];
-
-```
-
-As a last step, run the migrations to create the monitors table.
-
-```bash
+php artisan vendor:publish --tag=config
+php artisan vendor:publish --tag=migrations
 php artisan migrate
 ```
 
-### Scheduling the health check job
+The package migration is a `.php.stub` file, so it has to be published before it can run.
 
-After you have performed the basic installation you can check the health state of your cron jobs using the ``cron-monitor:process-checks`` command.
+## Configuration
 
-You can schedule the commands, like any other command, in the console Kernel.
+The published file is `config/cron-monitor.php`. It sets the API prefix, the notification channels, and the model. Set `notifications.mail.to` and the Slack webhook before you enable those channels.
 
 ```php
-// app/Console/Kernel.php
-
-protected function schedule(Schedule $schedule)
-{
-   $schedule->command('cron-monitor:process-checks')->everyMinute();
-}
+'api' => [
+    'enabled' => true,
+    'prefix' => 'cron-monitor',
+    'middleware' => [],
+],
 ```
+
+The [configuration reference](/advanced-usage.md#configuration) lists every key.
+
+## Quick start
+
+Create a monitor:
+
+```php
+use JkOster\CronMonitor\Models\CronMonitor;
+
+$monitor = CronMonitor::create([
+    'name' => 'Nightly invoice export',
+    'frequency_in_minutes' => 1440,
+    'grace_period_in_minutes' => 10,
+    'timezone' => 'Europe/Vienna',
+]);
+```
+
+Ping it when the job succeeds:
+
+```bash
+curl -fsS "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000"
+```
+
+Schedule the health check:
+
+```php
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('cron-monitor:process-checks')->everyMinute();
+```
+
+The scheduler has to run for the check to happen. On laravel 10, put the same command in `app/Console/Kernel.php` instead.
+
+## Next steps
+
+* [How it works](/overview.md) covers hashes, due dates, statuses, and failure reasons.
+* [Usage](/usage.md) covers the ping endpoints, events, and notifications.
+* [Advanced usage](/advanced-usage.md) covers the JSON sync file, the table schema, and custom models.
+* [API reference](/reference.md) lists classes, methods, and commands.

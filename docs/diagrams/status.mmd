@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> unknown
+    unknown --> up: success ping
+    unknown --> down: error ping
+    unknown --> started: started ping
+    up --> up: success ping
+    up --> down: error ping or due date missed
+    up --> started: started ping
+    started --> up: success ping
+    started --> down: grace period missed or error ping
+    down --> up: success ping
+    down --> started: started ping
+    down --> unknown: unknown ping

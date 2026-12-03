@@ -1,86 +1,154 @@
-# Laravel package to monitor external cron jobs
+# laravel Cron Monitor
 
-Inspired by spatie/uptime-monitor
+I built this package to watch cron jobs that run outside a laravel application. Each job calls a ping URL when it finishes. If the ping is late, `cron-monitor:process-checks` marks the monitor as down and the package can send mail or Slack alerts.
+
+Inspired by [spatie/uptime-monitor](https://github.com/spatie/laravel-uptime-monitor).
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/jk-oster/laravel-cron-monitor.svg?style=flat-square)](https://packagist.org/packages/jk-oster/laravel-cron-monitor)
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/jk-oster/laravel-cron-monitor/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/jk-oster/laravel-cron-monitor/actions?query=workflow%3Arun-tests+branch%3Amain)
-[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/jk-oster/laravel-cron-monitor/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/jk-oster/laravel-cron-monitor/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
+[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/jk-oster/laravel-cron-monitor/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/jk-oster/laravel-cron-monitor/actions?query=workflow%3A%22Fix+PHP+code+style+issues%22+branch%3Amain)
 [![Total Downloads](https://img.shields.io/packagist/dt/jk-oster/laravel-cron-monitor.svg?style=flat-square)](https://packagist.org/packages/jk-oster/laravel-cron-monitor)
 
-This is where your description should go. Limit it to a paragraph or two. Consider adding a small example.
+## Requirements
 
-## Support us
+* PHP 8.1 or newer
+* laravel 10 or 11
+* A database connection for the `cron_monitors` table
+* A Slack webhook URL only if you enable the Slack channel
 
-[<img src="https://github-ads.s3.eu-central-1.amazonaws.com/laravel-cron-monitor.jpg?t=1" width="419px" />](https://spatie.be/github-ad-click/laravel-cron-monitor)
-
-We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
-
-We highly appreciate you sending us a postcard from your hometown, mentioning which of our package(s) you are using. You'll find our address on [our contact page](https://spatie.be/about-us). We publish all received postcards on [our virtual postcard wall](https://spatie.be/open-source/postcards).
+`laravel/slack-notification-channel` is pulled in by Composer. The package ships notification classes for mail and Slack.
 
 ## Installation
-
-You can install the package via composer:
 
 ```bash
 composer require jk-oster/laravel-cron-monitor
 ```
 
-You can publish and run the migrations with:
+The service provider is registered by package discovery. Publish the config file and the migration, then migrate:
 
 ```bash
-php artisan vendor:publish --tag="laravel-cron-monitor-migrations"
+php artisan vendor:publish --tag=config
+php artisan vendor:publish --tag=migrations
 php artisan migrate
 ```
 
-You can publish the config file with:
+The migration in the package is a `.php.stub` file. `loadMigrationsFrom` does not pick it up, so publish it before running `php artisan migrate`.
 
-```bash
-php artisan vendor:publish --tag="laravel-cron-monitor-config"
-```
+The config lives at `config/cron-monitor.php`. Slack reads `CRON_MONITOR_SLACK_WEBHOOK_URL`. The mail recipient is set in `notifications.mail.to`. The `base_url` and `timezone` keys are stored only; the package does not read them at runtime. Notifications have a known class-name mismatch, documented in the [API reference](docs/reference.md#known-issues).
 
-This is the contents of the published config file:
+## Create a monitor
 
-```php
-return [
-];
-```
-
-Optionally, you can publish the views using
-
-```bash
-php artisan vendor:publish --tag="laravel-cron-monitor-views"
-```
-
-## Usage
+There is no artisan command that creates a monitor. Create the model directly:
 
 ```php
-$cronMonitor = new JkOster\CronMonitor();
-echo $cronMonitor->echoPhrase('Hello, JkOster!');
+use JkOster\CronMonitor\Models\CronMonitor;
+
+$monitor = CronMonitor::create([
+    'name' => 'Nightly invoice export',
+    'frequency_in_minutes' => 1440,
+    'grace_period_in_minutes' => 10,
+    'timezone' => 'Europe/Vienna',
+]);
+
+echo url("/cron-monitor/ping/{$monitor->hash}");
 ```
 
-## Testing
+The model assigns a UUID to `hash` in its `creating` hook. The URL prefix comes from `cron-monitor.api.prefix`, which defaults to `cron-monitor`.
+
+## Ping from the cron job
+
+Call the URL when the job succeeds. A GET request without a status segment counts as `success`:
 
 ```bash
-composer test
+curl -fsS "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000"
 ```
+
+Send a failure with a reason. The raw request body becomes `failure_reason`:
+
+```bash
+curl -fsS -X POST "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000/error" \
+  -H "Content-Type: text/plain" \
+  --data "Invoice export failed: upstream API returned 503"
+```
+
+For a long job, send `started` at the beginning and `success` at the end:
+
+```bash
+curl -fsS "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000/started"
+```
+
+The [usage guide](docs/usage.md) lists every status and response.
+
+## Schedule the health check
+
+Run the check every minute. On laravel 11, add it to `routes/console.php`:
+
+```php
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('cron-monitor:process-checks')->everyMinute();
+```
+
+On laravel 10, add it to `app/Console/Kernel.php`:
+
+```php
+protected function schedule(Schedule $schedule): void
+{
+    $schedule->command('cron-monitor:process-checks')->everyMinute();
+}
+```
+
+The scheduler itself has to run. Use `php artisan schedule:work` locally and the usual cron entry in production.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `cron-monitor:process-checks [--force]` | Checks enabled monitors that are due and marks late monitors as down. `--force` also checks monitors that are not due or already down. |
+| `cron-monitor:sync-file <path> [--delete-missing]` | Creates or updates monitors from a JSON file. `--delete-missing` removes rows whose hash is not in the file. |
+
+## Configuration
+
+The config file is small. The [configuration reference](docs/advanced-usage.md#configuration) lists every key and its default. The main switches are:
+
+* `api.enabled`, `api.prefix`, and `api.middleware` control the ping and status routes.
+* `notifications.notifications` maps a notification class to its channels. An empty array disables that event.
+* `monitor_model` lets you replace the model. It must extend `JkOster\CronMonitor\Models\CronMonitor`.
+
+## Testing and development
+
+```bash
+composer install
+composer test        # Pest
+composer analyse     # PHPStan with Larastan
+composer format      # Pint
+```
+
+The docs site uses VuePress:
+
+```bash
+npm install
+npm run docs:dev
+npm run docs:build
+```
+
+## Documentation
+
+* [Getting started](docs/README.md)
+* [How it works](docs/overview.md)
+* [Usage](docs/usage.md)
+* [Advanced usage](docs/advanced-usage.md)
+* [API reference](docs/reference.md)
 
 ## Changelog
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
-
-## Contributing
-
-Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
-
-## Security Vulnerabilities
-
-Please review [our security policy](../../security/policy) on how to report security vulnerabilities.
+See [CHANGELOG](CHANGELOG.md).
 
 ## Credits
 
-- [Jakob Osterberger](https://github.com/98315600+jk-oster)
-- [All Contributors](../../contributors)
+* [Jakob Osterberger](https://github.com/jk-oster)
+* [All Contributors](https://github.com/jk-oster/laravel-cron-monitor/graphs/contributors)
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+The MIT License. See [LICENSE.md](LICENSE.md).

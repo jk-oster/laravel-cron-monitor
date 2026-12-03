@@ -1,53 +1,188 @@
 ---
+type: Guide
 title: "Usage"
-description: "Generate report and trends from collections."
+description: "Create monitors, send pings, read statuses, and handle events and notifications."
+resource: routes/api.php
+tags: [usage, pings, events, notifications]
+timestamp: 2026-12-03T00:00:00+01:00
 editLink: true
 prev:
-  text: Installtion & Setup
-  link: /#installation
+  text: How it works
+  link: /overview.md
 next:
-  text: Advanced Usage
-  link: /advanced-usage.html
+  text: Advanced usage
+  link: /advanced-usage.md
 ---
 
-::: warning
-🏗️ This Page Under Construction and not ready for use yet!
-:::
+# Usage
 
-## Creating a cron monitor
+The package has two artisan commands and two HTTP endpoints. Monitors themselves are Eloquent models, so create, change, and remove them with the model.
 
-After you've [set up the package](/#installation) you can use the ``cron-monitor:create`` artisan command to monitor an cron job. 
+## Managing monitors
 
-```bash
-php artisan cron-monitor:create CronJobName
+There is no `cron-monitor:create`, `cron-monitor:delete`, `cron-monitor:enable`, `cron-monitor:disable`, or `cron-monitor:list` command. The only commands are `cron-monitor:process-checks` and `cron-monitor:sync-file`.
+
+Create a monitor with the model:
+
+```php
+use JkOster\CronMonitor\Models\CronMonitor;
+
+$monitor = CronMonitor::create([
+    'name' => 'Nightly invoice export',
+    'description' => 'Exports paid invoices to the accounting system',
+    'enabled' => true,
+    'frequency_in_minutes' => 1440,
+    'grace_period_in_minutes' => 10,
+    'timezone' => 'Europe/Vienna',
+]);
 ```
 
-## Removing a monitor
+Use a cron expression instead of a frequency when the job runs on a calendar schedule:
 
-You can remove a monitor by running monitor:delete. Here's how to delete the monitor of CronJobName:
-
-```bash
-php artisan cron-monitor:delete CronJobName
+```php
+$monitor = CronMonitor::create([
+    'name' => 'Nightly invoice export',
+    'cron_expression' => '0 2 * * *',
+    'grace_period_in_minutes' => 10,
+    'timezone' => 'Europe/Vienna',
+]);
 ```
 
-This will remove the monitor for CronJobName from the database. Want to delete multiple monitors at once? Just pass all the urls as comma-separated list.
+The expression is validated when it is used, not when the row is saved. An invalid expression falls back to `frequency_in_minutes`. The [sync-file command](/advanced-usage.md#syncing-monitors-from-a-file) validates expressions before saving.
 
-Instead of using the ``cron-monitor:delete`` command you may also manually delete the relevant row in the ``cron_monitors`` table.
+Pause, resume, list, and delete with normal Eloquent calls:
 
-## Controller & API Route
+```php
+$monitor->update(['enabled' => false]);
+$monitor->update(['enabled' => true]);
+
+$monitors = CronMonitor::orderBy('name')->get();
+
+$monitor->delete();
+```
+
+The migration and every column are listed in the [table schema](/advanced-usage.md#cron_monitors-table).
+
+## Ping endpoints
+
+The routes are registered under `cron-monitor.api.prefix`, which defaults to `cron-monitor`. They are not inside the `web` or `api` middleware group. Only `cron-monitor.api.middleware` applies.
+
+| Method | Path | Meaning |
+| --- | --- | --- |
+| `GET`, `POST` | `/cron-monitor/ping/{hash}` | Reads `status` from the request input. Defaults to `success`. |
+| `GET`, `POST` | `/cron-monitor/ping/{hash}/{status}` | Uses the status from the path. |
+| `GET` | `/cron-monitor/status/{hash}` | Returns the current monitor status. |
+
+The status segment is case-insensitive. These values are accepted:
+
+| Ping status | Effect |
+| --- | --- |
+| `success` | Sets the monitor to `up` and recalculates the next due date. |
+| `error` | Sets the monitor to `down` and records a failure reason. |
+| `started` | Sets the monitor to `started` and sets the next due date to now plus the grace period. |
+| `unknown` | Sets the monitor to `unknown` and records a failure reason. The health check that runs after the ping can mark it down when the old due date has passed. |
+
+A successful ping:
+
+```bash
+curl -fsS "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000"
+```
+
+The response is the status after the health check:
+
+```json
+{"message":"pong","status":"up"}
+```
+
+A failure ping with a plain text reason:
+
+```bash
+curl -fsS -X POST "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000/error" \
+  -H "Content-Type: text/plain" \
+  --data "Invoice export failed: upstream API returned 503"
+```
+
+The failure reason is chosen in this order:
+
+1. The raw request body, when it is not empty.
+2. The `reason` input.
+3. The `message` input.
+4. `application sent error ping`.
+
+The raw body wins over `reason` and `message`. Send the reason as plain text, or leave the body empty and pass `reason` as a query or form field:
+
+```bash
+curl -fsS -X POST "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000/error?reason=Import+timed+out"
+```
+
+A long job can report its start and finish:
+
+```bash
+curl -fsS "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000/started"
+curl -fsS "https://example.com/cron-monitor/ping/6f1c2f7a-0000-0000-0000-000000000000"
+```
+
+Read the status without changing it:
+
+```bash
+curl -fsS "https://example.com/cron-monitor/status/6f1c2f7a-0000-0000-0000-000000000000"
+```
+
+```json
+{"message":"up"}
+```
+
+An unknown hash returns HTTP 404 with `{"message":"not found"}` on the ping route. The status route returns HTTP 200 with the same body, because it does not set a status code. An invalid ping status returns HTTP 400 with `{"message":"Invalid ping status received: <status>"}`.
+
+## Monitor statuses
+
+`JkOster\CronMonitor\Models\Enums\CronMonitorStatus` holds the stored status values:
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `UP` | `up` | The last ping was a success. |
+| `DOWN` | `down` | An error ping arrived, or the due date passed without a ping. |
+| `STARTED` | `started` | The job reported its start and is inside the grace period. |
+| `UNKNOWN` | `unknown` | No ping has arrived, or the job explicitly reported unknown. |
+
+`JkOster\CronMonitor\Models\Enums\IncomingPingStatus` holds the values a ping can send:
+
+| Constant | Value |
+| --- | --- |
+| `SUCCESS` | `success` |
+| `ERROR` | `error` |
+| `STARTED` | `started` |
+| `UNKNOWN` | `unknown` |
+
+The stored status and the ping status are separate columns: `status` and `last_ping_status`.
 
 ## Events
 
-### CronCheckFailedEvent
+All three events implement `ShouldBroadcast` and `ShouldQueue`. They broadcast on private channels. Listeners run on the queue, so a queue worker has to be running for them to execute.
 
-### CronCheckRecoverdEvent
+| Event | When it fires | Payload | Channel |
+| --- | --- | --- | --- |
+| `IncomingPingReceivedEvent` | On every accepted ping, before the status update | `CronMonitor $monitor`, `string $status`, `array $requestData`, `string $ip` | `croncheck.pinged.{monitor.id}` |
+| `CronCheckFailedEvent` | When a monitor changes to `down` through an error ping, or when the health check finds an expired monitor | `CronMonitor $monitor`, `?array $requestData` | `croncheck.failed.{monitor.id}` |
+| `CronCheckRecoveredEvent` | When a success ping moves a monitor from `down` to `up` and `last_check_failed_date` is set | `CronMonitor $monitor`, `Period $downtimePeriod`, `?array $requestData` | `croncheck.recovered.{monitor.id}` |
 
-### IncomingPingReceivedEvent
+`Period` exposes `duration()` and `toText()`. The recovered event uses it for the downtime in the notification text.
 
 ## Notifications
 
-The package notifies you if certain events take place when running the cron check.
-You can specify which channels the notifications for certain events should be sent in the config file.
-If you don't want any notifications for a certain event, just pass an empty array. Out of the box ``slack`` and ``mail`` are supported.
-If you want to use another channel or modify the notifications, read the section on [customizing notifications](./advanced-usage.md).
+The config maps a notification class to its channels:
 
+```php
+'notifications' => [
+    \JkOster\CronMonitor\Notifications\Notifications\CronCheckFailed::class => ['slack', 'mail'],
+    \JkOster\CronMonitor\Notifications\Notifications\CronCheckRecovered::class => ['slack', 'mail'],
+],
+```
+
+Set the array to `[]` to disable a notification. `mail` reads `notifications.mail.to`. `slack` reads `notifications.slack.webhook_url`, which defaults to `CRON_MONITOR_SLACK_WEBHOOK_URL`.
+
+`CronCheckFailed::isStillRelevant()` returns true only while the monitor is `down`. `CronCheckRecovered::isStillRelevant()` returns true only while it is `up`. `notifications.date_format` controls dates in the message text.
+
+The notification handler currently does not match the shipped classes. `NotificationsEventHandler` compares the event basename (`CronCheckFailedEvent`) with the notification basename (`CronCheckFailed`) and calls a `setEvent()` method that the notification classes do not define. See [Known issues](/reference.md#known-issues) before you rely on delivery.
+
+Custom notifications are covered in [Advanced usage](/advanced-usage.md#custom-notifications).

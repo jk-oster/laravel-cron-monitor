@@ -25,6 +25,7 @@ export default defineUserConfig({
       '/overview.md',
       '/usage.md',
       '/advanced-usage.md',
+      '/reference.md',
     ],
     home: '/',
     colorMode: 'auto',
