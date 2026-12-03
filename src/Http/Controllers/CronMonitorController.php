@@ -18,15 +18,6 @@ class CronMonitorController extends Controller
 
         $status = $status !== '' ? $status : $request->input('status', IncomingPingStatus::SUCCESS);
 
-        // if (!in_array($status, [
-        //     IncomingPingStatus::SUCCESS,
-        //     IncomingPingStatus::ERROR,
-        //     IncomingPingStatus::UNKNOWN,
-        //     IncomingPingStatus::STARTED,
-        // ])) {
-        //     return response()->json(['message' => 'invalid status'], 400);
-        // }
-
         if ($monitor) {
 
             /** @var CronMonitor $monitor */
@@ -46,6 +37,6 @@ class CronMonitorController extends Controller
             return response()->json(['message' => $monitor->status]);
         }
 
-        return response()->json(['message' => 'not found']);
+        return response()->json(['message' => 'not found'], 404);
     }
 }
