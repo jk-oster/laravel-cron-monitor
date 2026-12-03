@@ -38,3 +38,15 @@ docs/.vuepress/.temp
 docs/.vuepress/.cache
 # VuePress default build output directory
 docs/.vuepress/dist
+.env
+.env.local
+.env.*.local
+.my*cnf
+.my*config
+.pkpass
+.vite/
+.playwright-cli
+log/
+.DS_Store
+.history
+.qodo
