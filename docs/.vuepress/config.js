@@ -7,9 +7,15 @@ import { shikiPlugin } from '@vuepress/plugin-shiki'
 const isProd = process.env.NODE_ENV === 'production'
 
 export default defineUserConfig({
-  bundler: viteBundler(),  
+  bundler: viteBundler({
+    viteOptions: {
+      ssr: {
+        noExternal: true,
+      },
+    },
+  }),
   theme: defaultTheme({
-    navbar: [
+    nav: [
       { text: 'Guide', link: '/' },
       { text: 'Overview', link: '/overview.html' },
       { text: 'Usage', link: '/usage.html' },
@@ -26,11 +32,11 @@ export default defineUserConfig({
     editLinkText: 'Edit this page on GitHub',
     sidebarDepth: 2,
     sidebar: [
-      '/README.md',
-      '/overview.md',
-      '/usage.md',
-      '/advanced-usage.md',
-      '/reference.md',
+      { text: 'Getting started', link: '/' },
+      { text: 'How it works', link: '/overview.html' },
+      { text: 'Usage', link: '/usage.html' },
+      { text: 'Advanced usage', link: '/advanced-usage.html' },
+      { text: 'API reference', link: '/reference.html' },
     ],
     home: '/',
     colorMode: 'auto',
@@ -44,8 +50,8 @@ export default defineUserConfig({
   }),
 
   lang: 'en-US',
-  title: 'Cron Monitor for Laravel',
-  description: 'Laravel package to monitor external cron jobs. Inspired by spatie uptime monitor',
+  title: 'Cron Monitor for laravel',
+  description: 'laravel package to monitor external cron jobs. Inspired by spatie uptime monitor',
   base: '/laravel-cron-monitor/',
 
   plugins: [
@@ -60,4 +66,10 @@ export default defineUserConfig({
       : [],
   ],
 
+  // the pinned theme reads the page type from `type`; keep the home layout
+  extendsPage(page) {
+    if (page.path === '/' && page.frontmatter.home === true) {
+      page.frontmatter.type = 'home'
+    }
+  },
 });
