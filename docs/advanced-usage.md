@@ -102,7 +102,7 @@ The published migration creates this table:
 | `status` | varchar | `unknown` | `CronMonitorStatus` value. |
 | `cron_expression` | varchar, nullable | `null` | Used after the first ping. |
 | `timezone` | varchar | `UTC` | Database default. The model uses `cron-monitor.timezone` when the attribute is empty. |
-| `next_due_date` | timestamp | `now()` | The health check marks the monitor down after this date. |
+| `next_due_date` | timestamp | `now()` | Computed from the schedule and grace period when not supplied explicitly. The health check marks the monitor down after this date. |
 | `frequency_in_minutes` | integer | `60` | Used when no cron expression applies. |
 | `grace_period_in_minutes` | integer | `5` | Window after a `started` ping. |
 | `last_check_date` | timestamp, nullable | `null` | Updated by every accepted ping. |

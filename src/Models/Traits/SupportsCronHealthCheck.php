@@ -19,30 +19,39 @@ use JkOster\CronMonitor\Models\Enums\IncomingPingStatus;
 
 trait SupportsCronHealthCheck
 {
-    public static function bootSupportsMonitor(): void
+    public static function bootSupportsCronHealthCheck(): void
     {
         static::saving(function (CronMonitor $monitor) {
-            $tz = $monitor->timezone;
-            $currentDateTime = new DateTime('now', $tz);
+            $tz = $monitor->timezone ?: (string) config('cron-monitor.timezone', 'UTC');
+            $monitor->timezone = $tz;
+
+            if (is_null($monitor->frequency_in_minutes)) {
+                $monitor->frequency_in_minutes = 60;
+            }
+
+            if (is_null($monitor->grace_period_in_minutes)) {
+                $monitor->grace_period_in_minutes = 5;
+            }
+
+            $currentDateTime = Carbon::now($tz)->toDateTime();
 
             if (is_null($monitor->status_last_change_date)) {
                 $monitor->status_last_change_date = Carbon::now($tz);
             }
 
-            if (is_null($monitor->next_due_date)) {
-                $monitor->next_due_date = $monitor->calculateNextDueDateWithGracePeriod($currentDateTime, $tz);
+            $scheduleChanged = $monitor->getOriginal('cron_expression') != $monitor->cron_expression
+                || $monitor->getOriginal('frequency_in_minutes') != $monitor->frequency_in_minutes
+                || $monitor->getOriginal('grace_period_in_minutes') != $monitor->grace_period_in_minutes;
+
+            $nextDueDate = $monitor->getAttribute('next_due_date');
+            $nextDueDateWasProvided = ! is_null($nextDueDate) && $monitor->isDirty('next_due_date');
+
+            if (is_null($nextDueDate) || (! $nextDueDateWasProvided && $scheduleChanged)) {
+                $monitor->setAttribute('next_due_date', $monitor->calculateNextDueDateWithGracePeriod($currentDateTime, $tz));
             }
 
             if ($monitor->getOriginal('status') != $monitor->status) {
                 $monitor->status_last_change_date = Carbon::now($tz);
-            }
-
-            $cronExpressionChanged = $monitor->getOriginal('cron_expression') != $monitor->cron_expression;
-            $frequencyChanged = $monitor->getOriginal('frequency_in_minutes') != $monitor->frequency_in_minutes;
-            $gracePeriodChanged = $monitor->getOriginal('grace_period_in_minutes') != $monitor->grace_period_in_minutes;
-
-            if ($cronExpressionChanged || $frequencyChanged || $gracePeriodChanged) {
-                $monitor->next_due_date = $monitor->calculateNextDueDateWithGracePeriod($currentDateTime, $tz);
             }
         });
     }

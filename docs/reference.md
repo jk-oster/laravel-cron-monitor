@@ -79,7 +79,7 @@ Casts: `enabled` to boolean, `last_check_date`, `last_check_failed_date`, `statu
 | `cronMonitorGracePeriodStarted()` | `void` | Sets `started` and sets `next_due_date` to now plus `grace_period_in_minutes`. |
 | `cronMonitorStatusUnknown()` | `void` | Sets `unknown`. |
 
-The `saving` hook fills `status_last_change_date`, `next_due_date`, and recalculates the due date when `cron_expression`, `frequency_in_minutes`, or `grace_period_in_minutes` changes. The `creating` hook assigns a UUID to `hash` when it is empty and falls back to `cron-monitor.timezone` when `timezone` is empty.
+The `saving` hook fills `status_last_change_date` when it is empty and calculates `next_due_date` from the schedule plus grace period when it is empty. It recalculates the due date when `cron_expression`, `frequency_in_minutes`, or `grace_period_in_minutes` changes, unless the save also sets `next_due_date` explicitly. The `creating` hook assigns a UUID to `hash` when it is empty and falls back to `cron-monitor.timezone` when `timezone` is empty.
 
 ## Repository
 

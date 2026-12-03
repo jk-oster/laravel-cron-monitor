@@ -75,6 +75,85 @@ it('falls back to the configured timezone when calculating due dates', function 
     expect($dueDate->getTimezone()->getName())->toBe('Europe/Vienna');
 });
 
+it('computes the next due date when creating a monitor without one', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 1, 1, 12, 0, 0, 'UTC'));
+
+    try {
+        $monitor = CronMonitor::create([
+            'name' => 'Computed due date monitor',
+            'frequency_in_minutes' => 10,
+            'grace_period_in_minutes' => 5,
+            'timezone' => 'Europe/Vienna',
+        ]);
+
+        expect($monitor->timezone)->toBe('Europe/Vienna')
+            ->and($monitor->next_due_date?->format('Y-m-d H:i:s'))->toBe('2026-01-01 13:15:00');
+    } finally {
+        Carbon::setTestNow();
+    }
+});
+
+it('recalculates the next due date when a scheduling field changes', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 1, 1, 12, 0, 0, 'UTC'));
+
+    try {
+        $monitor = CronMonitor::create([
+            'name' => 'Rescheduled monitor',
+            'frequency_in_minutes' => 10,
+            'grace_period_in_minutes' => 5,
+            'timezone' => 'UTC',
+            'next_due_date' => Carbon::create(2026, 1, 1, 9, 0, 0, 'UTC'),
+        ]);
+
+        $monitor->update(['frequency_in_minutes' => 20]);
+
+        expect($monitor->next_due_date?->format('Y-m-d H:i:s'))->toBe('2026-01-01 12:25:00');
+    } finally {
+        Carbon::setTestNow();
+    }
+});
+
+it('respects an explicitly supplied next due date on create', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 1, 1, 12, 0, 0, 'UTC'));
+
+    try {
+        $monitor = CronMonitor::create([
+            'name' => 'Explicit due date monitor',
+            'frequency_in_minutes' => 10,
+            'grace_period_in_minutes' => 5,
+            'timezone' => 'UTC',
+            'next_due_date' => Carbon::create(2030, 1, 1, 0, 0, 0, 'UTC'),
+        ]);
+
+        expect($monitor->next_due_date?->format('Y-m-d H:i:s'))->toBe('2030-01-01 00:00:00');
+    } finally {
+        Carbon::setTestNow();
+    }
+});
+
+it('keeps an explicitly supplied next due date when the schedule changes', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 1, 1, 12, 0, 0, 'UTC'));
+
+    try {
+        $monitor = CronMonitor::create([
+            'name' => 'Explicit update monitor',
+            'frequency_in_minutes' => 10,
+            'grace_period_in_minutes' => 5,
+            'timezone' => 'UTC',
+            'next_due_date' => Carbon::create(2026, 1, 1, 9, 0, 0, 'UTC'),
+        ]);
+
+        $monitor->update([
+            'frequency_in_minutes' => 20,
+            'next_due_date' => Carbon::create(2031, 1, 1, 0, 0, 0, 'UTC'),
+        ]);
+
+        expect($monitor->next_due_date?->format('Y-m-d H:i:s'))->toBe('2031-01-01 00:00:00');
+    } finally {
+        Carbon::setTestNow();
+    }
+});
+
 it('returns only monitors that are due for an uptime check', function (): void {
     $due = CronMonitor::create([
         'name' => 'Due monitor',

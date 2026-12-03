@@ -26,7 +26,7 @@ The diagram shows the transitions that pings and the health check can cause. `un
 
 The model has no create command. `CronMonitor::create()` fills the row. The `creating` hook assigns `Str::uuid()` to `hash` only when it is empty and uses `cron-monitor.timezone` when no `timezone` is given. The migration defaults `enabled` to `true`, `frequency_in_minutes` to `60`, `grace_period_in_minutes` to `5`, `timezone` to `UTC`, and both status columns to `unknown`.
 
-The `saving` hook fills `status_last_change_date` when it is empty, and calculates `next_due_date` when it is empty. On a new row `last_check_date` is empty, so the first due date is now plus `frequency_in_minutes`, even when a `cron_expression` is set. The cron expression takes over after the first ping, because the calculation only uses it when `last_check_date` exists.
+The `saving` hook fills `status_last_change_date` when it is empty, and calculates `next_due_date` when it is empty. On a new row `last_check_date` is empty, so the first due date is now plus `frequency_in_minutes` plus `grace_period_in_minutes`, even when a `cron_expression` is set. The cron expression takes over after the first ping, because the calculation only uses it when `last_check_date` exists. An explicitly supplied `next_due_date` is kept on create and on update.
 
 ## Ping handling
 
@@ -50,7 +50,7 @@ A success ping recalculates the next due date and fires no failure or recovery e
 * With a valid `cron_expression` and a `last_check_date`, it returns the next run date from `Cron\CronExpression`.
 * Otherwise it returns now plus `frequency_in_minutes`.
 
-The next due date is recalculated after a `success` or `started` ping, and when `cron_expression`, `frequency_in_minutes`, or `grace_period_in_minutes` changes on save. An `error` or `unknown` ping keeps the old due date.
+The next due date is recalculated after a `success` or `started` ping, and when `cron_expression`, `frequency_in_minutes`, or `grace_period_in_minutes` changes on save. The recalculation is skipped when the save also supplies `next_due_date` explicitly. An `error` or `unknown` ping keeps the old due date.
 
 The grace period is the window a job gets after it reports `started`. A `started` ping sets `next_due_date` to now plus `grace_period_in_minutes`. If no `success` ping arrives before that date, the health check marks the monitor as down. A `success` ping also adds the grace period to the recalculated due date.
 
