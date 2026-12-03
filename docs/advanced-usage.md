@@ -24,9 +24,9 @@ Most projects create a handful of monitors with the model. Large installations c
 php artisan cron-monitor:sync-file monitors.json
 ```
 
-The command reads a top-level JSON array. Each object is passed to `fill()` on a monitor found by `hash`. The command validates every `cron_expression` before it writes anything. An invalid expression throws `CannotSaveMonitor` with the expression in the message.
+The command reads a top-level JSON array. Each object is passed to `fill()` on a monitor found by `hash`. The command validates every `cron_expression` and the JSON structure before it writes or deletes anything. An invalid expression throws `CannotSaveMonitor` with the expression in the message.
 
-Invalid JSON decodes to `null`, which `collect()` turns into an empty list. With `--delete-missing`, that empty list removes every monitor. Check the file before you run the command in production.
+Invalid JSON aborts the command with a non-zero exit code and a `Could not parse ... as JSON` error. Nothing is created, updated, or deleted, even with `--delete-missing`. A valid empty array (`[]`) is still an empty monitor list, so `--delete-missing` removes every monitor in that case. Check the file before you run the command in production.
 
 ```json
 [
@@ -50,13 +50,13 @@ Invalid JSON decodes to `null`, which `collect()` turns into an empty list. With
 ]
 ```
 
-`hash` is required in practice. The command reads `$monitorAttributes['hash']` without checking it, so an entry without a hash triggers a PHP warning and is inserted as a new row with a generated hash.
+`hash` is optional. When it is present, the command uses it to find an existing row and preserves it. When it is missing, the model generates a UUID for the new row.
 
 ### Accepted fields
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `hash` | string | Required in practice. Used to find an existing row; a missing value creates a row with a generated hash. |
+| `hash` | string | Optional. Used to find an existing row and preserved on insert. A missing value generates a UUID. |
 | `name` | string | Defaults to `New CronMonitor` on insert. |
 | `description` | string, null | |
 | `enabled` | boolean | Defaults to `true` on insert. |
@@ -72,11 +72,11 @@ Invalid JSON decodes to `null`, which `collect()` turns into an empty list. With
 | `failure_reason` | string, null | |
 | `last_ping_status` | string | One of `success`, `error`, `started`, `unknown`. |
 
-Do not send `public`. It is in the model's `$fillable` list, but the migration has no `public` column, so an insert or update that includes it fails at the database.
+Do not send `public`. It is not a monitor attribute and the migration has no `public` column.
 
 ### New rows and hashes
 
-The command uses `CronMonitor::firstOrNew(['hash' => ...])`. On insert, the model's `creating` hook replaces the attribute with a fresh UUID. A file entry that does not match an existing row is therefore inserted with a different hash than the one in the file. The next run cannot match that row either, so it inserts another one. Check the table after the first run and use the generated hashes, or create the rows before you start syncing. See [Known issues](/reference.md#known-issues).
+The command uses `CronMonitor::firstOrNew(['hash' => ...])` when the entry has a hash. The model's `creating` hook only assigns a UUID when `hash` is empty, so a supplied hash is kept and the next run updates the same row. An entry without a hash is always inserted as a new row, because there is no hash to match. Add a hash to every entry when you want repeatable syncs.
 
 The command writes the base `JkOster\CronMonitor\Models\CronMonitor`, not the model in `monitor_model`.
 
@@ -86,7 +86,7 @@ The command writes the base `JkOster\CronMonitor\Models\CronMonitor`, not the mo
 php artisan cron-monitor:sync-file monitors.json --delete-missing
 ```
 
-Without the flag, rows that are not in the file stay untouched. With the flag, the command loads every row with `CronMonitor::all()` and deletes each one whose `hash` is not present in the file. Disabled rows are deleted too. There is no confirmation prompt. The command prints one line per deleted monitor.
+Without the flag, rows that are not in the file stay untouched. With the flag, the command loads every row with `CronMonitor::all()` and deletes each one whose `hash` is not present in the file. Disabled rows are deleted too. There is no confirmation prompt. The command prints one line per deleted monitor. Invalid JSON stops the command before any row is deleted.
 
 ## `cron_monitors` table
 
@@ -101,7 +101,7 @@ The published migration creates this table:
 | `hash` | varchar, unique | none | UUID assigned by the model. |
 | `status` | varchar | `unknown` | `CronMonitorStatus` value. |
 | `cron_expression` | varchar, nullable | `null` | Used after the first ping. |
-| `timezone` | varchar | `UTC` | Used for due date calculations and timestamps. |
+| `timezone` | varchar | `UTC` | Database default. The model uses `cron-monitor.timezone` when the attribute is empty. |
 | `next_due_date` | timestamp | `now()` | The health check marks the monitor down after this date. |
 | `frequency_in_minutes` | integer | `60` | Used when no cron expression applies. |
 | `grace_period_in_minutes` | integer | `5` | Window after a `started` ping. |
@@ -124,19 +124,22 @@ The config maps notification classes to channels:
 ],
 ```
 
-An empty array disables the notification. A custom class should extend `JkOster\CronMonitor\Notifications\BaseNotification` and implement the channel methods it needs, such as `toMail()` and `toSlack()`. The default classes are `CronCheckFailed` and `CronCheckRecovered`.
+An empty array disables the notification. A custom class should extend the shipped notification for the event (`CronCheckFailed` or `CronCheckRecovered`), which already extends `JkOster\CronMonitor\Notifications\BaseNotification`. The handler maps the event to the shipped class, constructs it with the event data, and accepts a configured subclass in its place. The default classes are `CronCheckFailed` and `CronCheckRecovered`.
 
 `notifications.notifiable` resolves the object that receives the notification. The default `Notifiable` reads the mail recipient and Slack webhook from the config. Replace it when you need a user model or a different routing rule.
 
-The handler is currently broken for the shipped classes. It matches `class_basename($event)` against `class_basename($notificationClass)`, so `CronCheckFailedEvent` is compared with `CronCheckFailed`, and it calls `setEvent()` on the notification, which the classes do not define. Test any custom notification with a real failure before you depend on it, or listen to the events directly:
+The handler sends the shipped notifications for both events. A custom subclass only needs to override the message methods; the event-to-notification mapping and constructor arguments stay the same:
 
 ```php
-use Illuminate\Support\Facades\Event;
-use JkOster\CronMonitor\Events\CronCheckFailedEvent;
+use JkOster\CronMonitor\Notifications\Notifications\CronCheckFailed;
 
-Event::listen(CronCheckFailedEvent::class, function (CronCheckFailedEvent $event) {
-    // Send your own alert.
-});
+class CronJobFailed extends CronCheckFailed
+{
+    protected function getMessageText(bool $withEmoji = true): string
+    {
+        return parent::getMessageText($withEmoji).' Please check the job.';
+    }
+}
 ```
 
 ## Custom model
@@ -173,8 +176,7 @@ The published file is `config/cron-monitor.php`.
 
 | Key | Default | Notes |
 | --- | --- | --- |
-| `base_url` | `env('APP_URL')` | Stored only. The package does not read it at runtime. |
-| `timezone` | `env('APP_TIMEZONE', 'UTC')` | Stored only. Each monitor uses its `timezone` column. |
+| `timezone` | `env('APP_TIMEZONE', 'UTC')` | Default for monitors created without a `timezone` and fallback for due-date calculations. |
 | `api.enabled` | `true` | Registers the ping and status routes. |
 | `api.prefix` | `cron-monitor` | Path prefix for both routes. |
 | `api.middleware` | `[]` | Middleware applied to both routes. |

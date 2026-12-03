@@ -24,13 +24,20 @@ The package namespace is `JkOster\CronMonitor`. The service provider is `JkOster
 | `CronMonitorRepository` | `src/CronMonitorRepository.php` | Static queries for monitors. |
 | `CronMonitorCollection` | `src/CronMonitorCollection.php` | Collection with `checkHealth()` and `sortByName()`. |
 | `Http\Controllers\CronMonitorController` | `src/Http/Controllers/CronMonitorController.php` | `ping()` and `status()` actions. |
-| `Facades\CronMonitor` | `src/Facades/CronMonitor.php` | Facade alias. Its accessor class does not exist. |
+| `Facades\CronMonitor` | `src/Facades/CronMonitor.php` | Facade for `CronMonitorRepository`. |
 | `Notifications\Notifiable` | `src/Notifications/Notifiable.php` | Default notification recipient. |
 | `Helpers\Period` | `src/Helpers/Period.php` | Downtime period with `duration()` and `toText()`. |
 
 ## Facade
 
-The package registers the alias `CronMonitor` for `JkOster\CronMonitor\Facades\CronMonitor`. The facade has no usable methods. `getFacadeAccessor()` returns `JkOster\CronMonitor\CronMonitor`, and that class is not in the package. Use the model or `CronMonitorRepository` directly.
+The package registers the alias `CronMonitor` for `JkOster\CronMonitor\Facades\CronMonitor`. The facade resolves the `CronMonitorRepository` singleton, so every repository query is available through the facade:
+
+```php
+use JkOster\CronMonitor\Facades\CronMonitor;
+
+$monitor = CronMonitor::getByHash($hash);
+$due = CronMonitor::getForUptimeCheck();
+```
 
 ## Model
 
@@ -39,15 +46,13 @@ The package registers the alias `CronMonitor` for `JkOster\CronMonitor\Facades\C
 Fillable attributes:
 
 ```text
-name, description, enabled, public, hash, status, frequency_in_minutes,
+name, description, enabled, hash, status, frequency_in_minutes,
 cron_expression, next_due_date, grace_period_in_minutes, last_check_date,
 last_check_failed_date, failure_reason, status_last_change_date,
 last_ping_status, timezone
 ```
 
-`public` has no migration column. Do not use it.
-
-Casts: `enabled` and `public` to boolean, `last_check_date`, `last_check_failed_date`, `status_last_change_date`, and `next_due_date` to datetime.
+Casts: `enabled` to boolean, `last_check_date`, `last_check_failed_date`, `status_last_change_date`, and `next_due_date` to datetime.
 
 | Method | Returns | Behavior |
 | --- | --- | --- |
@@ -65,7 +70,7 @@ Casts: `enabled` and `public` to boolean, `last_check_date`, `last_check_failed_
 | `shouldCheckDown()` | `bool` | `false` when disabled or already `down`. Otherwise `true` when `next_due_date` is past. |
 | `statusExpired()` | `bool` | `true` when `next_due_date` is set and past. |
 | `calculateNextDueDate(?DateTime $currentTime = null, DateTimeZone|string|null $tz = null)` | `DateTime` | Next cron run when a valid expression and `last_check_date` exist, otherwise now plus `frequency_in_minutes`. |
-| `calculateNextDueDateWithGracePeriod(...)` | `DateTime` | Calls `calculateNextDueDate()` and adds `$this->grace_period`. That attribute does not exist, so the configured grace period is not applied there. |
+| `calculateNextDueDateWithGracePeriod(...)` | `DateTime` | Calls `calculateNextDueDate()` and adds `grace_period_in_minutes`. |
 | `cronMonitorStatusReceived(string $incomingPingStatus, ?Request $request = null)` | `string` | Maps the ping status, updates the monitor, and fires the ping, failure, or recovery event. Throws `InvalidPingStatus` for an unknown value. |
 | `checkHealthStatus(?Carbon $now = null)` | `string` | Returns `unknown` without a `last_check_date`, marks an expired monitor `down`, otherwise returns the current status. |
 | `cronMonitorHasFailed(?Request $request = null)` | `void` | Sets `down`, writes `last_check_failed_date`, sets the failure reason, saves, and fires `CronCheckFailedEvent`. |
@@ -74,7 +79,7 @@ Casts: `enabled` and `public` to boolean, `last_check_date`, `last_check_failed_
 | `cronMonitorGracePeriodStarted()` | `void` | Sets `started` and sets `next_due_date` to now plus `grace_period_in_minutes`. |
 | `cronMonitorStatusUnknown()` | `void` | Sets `unknown`. |
 
-The `saving` hook fills `status_last_change_date`, `next_due_date`, and recalculates the due date when `cron_expression`, `frequency_in_minutes`, or `grace_period_in_minutes` changes. The `creating` hook always assigns a new UUID to `hash`.
+The `saving` hook fills `status_last_change_date`, `next_due_date`, and recalculates the due date when `cron_expression`, `frequency_in_minutes`, or `grace_period_in_minutes` changes. The `creating` hook assigns a UUID to `hash` when it is empty and falls back to `cron-monitor.timezone` when `timezone` is empty.
 
 ## Repository
 
@@ -84,7 +89,7 @@ The `saving` hook fills `status_last_change_date`, `next_due_date`, and recalcul
 | `getUnchecked()` | `Collection` | Enabled monitors with status `unknown`, sorted by name. |
 | `getEnabled()` | `Collection` | All enabled monitors, sorted by name. |
 | `getDisabled()` | `Collection` | All disabled monitors, sorted by name. |
-| `getForUptimeCheck()` | `CronMonitorCollection` | Calls `shouldCheckUptime()`, which does not exist. Do not use. |
+| `getForUptimeCheck()` | `CronMonitorCollection` | Enabled monitors where `shouldCheckDown()` is true, sorted by name. |
 | `getHealthy()` | `Collection` | Enabled monitors where `isHealthy()` is true, sorted by name. |
 | `getWithFailingUptimeCheck()` | `Collection` | Enabled monitors with status `down`, sorted by name. |
 | `getUnhealthy()` | `Collection` | Enabled monitors where `isHealthy()` is false, sorted by name. |
@@ -124,7 +129,7 @@ Every query uses `monitor_model` from the config. An invalid class throws `Inval
 
 | Class | Constructor | Broadcast channel |
 | --- | --- | --- |
-| `Events\IncomingPingReceivedEvent` | `CronMonitor $monitor, string $status, array $requestData, string $ip` | `croncheck.pinged.{monitor.id}` |
+| `Events\IncomingPingReceivedEvent` | `CronMonitor $monitor, string $status, array $requestData, ?string $ip` | `croncheck.pinged.{monitor.id}` |
 | `Events\CronCheckFailedEvent` | `CronMonitor $monitor, ?array $requestData` | `croncheck.failed.{monitor.id}` |
 | `Events\CronCheckRecoveredEvent` | `CronMonitor $monitor, Period $downtimePeriod, ?array $requestData` | `croncheck.recovered.{monitor.id}` |
 
@@ -139,14 +144,14 @@ All three implement `ShouldBroadcast` and `ShouldQueue`. The channels are privat
 
 `BaseNotification` gets its channels from `cron-monitor.notifications.notifications[static::class]` and reads `notifications.location` for a location description. `Notifiable` routes mail to `notifications.mail.to` and Slack to `notifications.slack.webhook_url`.
 
-`NotificationsEventHandler` subscribes to `CronCheckFailedEvent` and `CronCheckRecoveredEvent`. It is intended to resolve the configured notifiable and send the matching notification, but the current class-name comparison does not match the shipped classes. See [Known issues](#known-issues).
+`NotificationsEventHandler` subscribes to `CronCheckFailedEvent` and `CronCheckRecoveredEvent`. It maps each event to its shipped notification, checks `isStillRelevant()`, resolves the configured notifiable, and sends the notification. A configured notification class may extend the shipped class for the event, which lets you replace the message while keeping the event data flow.
 
 ## Commands
 
 | Signature | Description |
 | --- | --- |
 | `cron-monitor:process-checks {--f\|force}` | Checks enabled monitors and prints healthy and unhealthy counts. `--force` checks monitors that are not due or already down. |
-| `cron-monitor:sync-file {path} {--delete-missing}` | Creates or updates monitors from a JSON file. `--delete-missing` removes rows whose hash is not in the file. |
+| `cron-monitor:sync-file {path} {--delete-missing}` | Creates or updates monitors from a JSON file. Keeps the `hash` from the file and generates one when it is missing. `--delete-missing` removes rows whose hash is not in the file. Aborts without changing anything when the file is not valid JSON. |
 
 Both commands extend `Commands\BaseCommand`.
 
@@ -158,19 +163,6 @@ Both commands extend `Commands\BaseCommand`.
 | `Exceptions\InvalidConfiguration` | `modelIsNotValid(string $className)` | None. |
 | `Exceptions\InvalidPeriod` | `startDateMustComeBeforeEndDate(CarbonInterface $start, CarbonInterface $end)` | None. |
 | `Exceptions\CannotSaveMonitor` | `alreadyExists(CronMonitor $monitor)` | None. `SyncFile` throws it directly for an invalid cron expression. |
-
-## Known issues
-
-These are current behavior, not configuration mistakes:
-
-* The `CronMonitor` facade accessor points to a class that does not exist.
-* The notification handler compares `CronCheckFailedEvent` with `CronCheckFailed`, so the shipped notifications do not match. It also calls `setEvent()` on the notification, which is not defined.
-* `CronMonitorRepository::getForUptimeCheck()` calls `shouldCheckUptime()`, which does not exist.
-* `calculateNextDueDateWithGracePeriod()` reads `$this->grace_period` instead of `grace_period_in_minutes`, so the configured grace period is not applied there. Only the `started` ping applies it.
-* `cron-monitor:sync-file` inserts new rows with a generated UUID, so the `hash` in the file is not kept for new rows.
-* The status route returns HTTP 200 for an unknown hash. The ping route returns 404.
-* `public` is fillable and cast, but the migration has no `public` column.
-* `base_url` and `timezone` in the config are not read by the package.
 
 ## Source map
 

@@ -34,7 +34,7 @@ php artisan migrate
 
 The migration in the package is a `.php.stub` file. `loadMigrationsFrom` does not pick it up, so publish it before running `php artisan migrate`.
 
-The config lives at `config/cron-monitor.php`. Slack reads `CRON_MONITOR_SLACK_WEBHOOK_URL`. The mail recipient is set in `notifications.mail.to`. The `base_url` and `timezone` keys are stored only; the package does not read them at runtime. Notifications have a known class-name mismatch, documented in the [API reference](docs/reference.md#known-issues).
+The config lives at `config/cron-monitor.php`. Slack reads `CRON_MONITOR_SLACK_WEBHOOK_URL`. The mail recipient is set in `notifications.mail.to`. `timezone` is the default for monitors created without their own timezone and the fallback for due-date calculations.
 
 ## Create a monitor
 
@@ -96,7 +96,7 @@ The scheduler itself has to run. Use `php artisan schedule:work` locally and the
 | Command | What it does |
 | --- | --- |
 | `cron-monitor:process-checks [--force]` | Checks enabled monitors that are due and marks late monitors as down. `--force` also checks monitors that are not due or already down. |
-| `cron-monitor:sync-file <path> [--delete-missing]` | Creates or updates monitors from a JSON file. `--delete-missing` removes rows whose hash is not in the file. |
+| `cron-monitor:sync-file <path> [--delete-missing]` | Creates or updates monitors from a JSON file. A supplied `hash` is preserved. Invalid JSON aborts without changes. `--delete-missing` removes rows whose hash is not in the file. |
 
 ## Configuration
 

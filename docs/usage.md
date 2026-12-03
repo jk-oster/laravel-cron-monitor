@@ -132,7 +132,7 @@ curl -fsS "https://example.com/cron-monitor/status/6f1c2f7a-0000-0000-0000-00000
 {"message":"up"}
 ```
 
-An unknown hash returns HTTP 404 with `{"message":"not found"}` on the ping route. The status route returns HTTP 200 with the same body, because it does not set a status code. An invalid ping status returns HTTP 400 with `{"message":"Invalid ping status received: <status>"}`.
+An unknown hash returns HTTP 404 with `{"message":"not found"}` on both the ping route and the status route. An invalid ping status returns HTTP 400 with `{"message":"Invalid ping status received: <status>"}`.
 
 ## Monitor statuses
 
@@ -162,7 +162,7 @@ All three events implement `ShouldBroadcast` and `ShouldQueue`. They broadcast o
 
 | Event | When it fires | Payload | Channel |
 | --- | --- | --- | --- |
-| `IncomingPingReceivedEvent` | On every accepted ping, before the status update | `CronMonitor $monitor`, `string $status`, `array $requestData`, `string $ip` | `croncheck.pinged.{monitor.id}` |
+| `IncomingPingReceivedEvent` | On every accepted ping, before the status update | `CronMonitor $monitor`, `string $status`, `array $requestData`, `?string $ip` | `croncheck.pinged.{monitor.id}` |
 | `CronCheckFailedEvent` | When a monitor changes to `down` through an error ping, or when the health check finds an expired monitor | `CronMonitor $monitor`, `?array $requestData` | `croncheck.failed.{monitor.id}` |
 | `CronCheckRecoveredEvent` | When a success ping moves a monitor from `down` to `up` and `last_check_failed_date` is set | `CronMonitor $monitor`, `Period $downtimePeriod`, `?array $requestData` | `croncheck.recovered.{monitor.id}` |
 
@@ -183,6 +183,6 @@ Set the array to `[]` to disable a notification. `mail` reads `notifications.mai
 
 `CronCheckFailed::isStillRelevant()` returns true only while the monitor is `down`. `CronCheckRecovered::isStillRelevant()` returns true only while it is `up`. `notifications.date_format` controls dates in the message text.
 
-The notification handler currently does not match the shipped classes. `NotificationsEventHandler` compares the event basename (`CronCheckFailedEvent`) with the notification basename (`CronCheckFailed`) and calls a `setEvent()` method that the notification classes do not define. See [Known issues](/reference.md#known-issues) before you rely on delivery.
+`NotificationsEventHandler` maps `CronCheckFailedEvent` to `CronCheckFailed` and `CronCheckRecoveredEvent` to `CronCheckRecovered`, then sends the matching notification to `notifications.notifiable`. To customize the message, configure a class that extends the shipped notification for the event. An empty channel array still disables that notification.
 
 Custom notifications are covered in [Advanced usage](/advanced-usage.md#custom-notifications).

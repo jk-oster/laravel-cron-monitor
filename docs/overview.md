@@ -24,7 +24,7 @@ The diagram shows the transitions that pings and the health check can cause. `un
 
 ## Creating a monitor
 
-The model has no create command. `CronMonitor::create()` fills the row and the `creating` hook assigns `Str::uuid()` to `hash`. The migration defaults `enabled` to `true`, `frequency_in_minutes` to `60`, `grace_period_in_minutes` to `5`, `timezone` to `UTC`, and both status columns to `unknown`.
+The model has no create command. `CronMonitor::create()` fills the row. The `creating` hook assigns `Str::uuid()` to `hash` only when it is empty and uses `cron-monitor.timezone` when no `timezone` is given. The migration defaults `enabled` to `true`, `frequency_in_minutes` to `60`, `grace_period_in_minutes` to `5`, `timezone` to `UTC`, and both status columns to `unknown`.
 
 The `saving` hook fills `status_last_change_date` when it is empty, and calculates `next_due_date` when it is empty. On a new row `last_check_date` is empty, so the first due date is now plus `frequency_in_minutes`, even when a `cron_expression` is set. The cron expression takes over after the first ping, because the calculation only uses it when `last_check_date` exists.
 
@@ -52,7 +52,7 @@ A success ping recalculates the next due date and fires no failure or recovery e
 
 The next due date is recalculated after a `success` or `started` ping, and when `cron_expression`, `frequency_in_minutes`, or `grace_period_in_minutes` changes on save. An `error` or `unknown` ping keeps the old due date.
 
-The grace period is the window a job gets after it reports `started`. A `started` ping sets `next_due_date` to now plus `grace_period_in_minutes`. If no `success` ping arrives before that date, the health check marks the monitor as down. The [API reference](/reference.md#known-issues) notes a current bug in the helper that is supposed to add the grace period after a normal ping.
+The grace period is the window a job gets after it reports `started`. A `started` ping sets `next_due_date` to now plus `grace_period_in_minutes`. If no `success` ping arrives before that date, the health check marks the monitor as down. A `success` ping also adds the grace period to the recalculated due date.
 
 ## The health check
 
@@ -80,4 +80,4 @@ The command prints the number of enabled monitors, the number of healthy monitor
 
 `GET /cron-monitor/status/{hash}` returns the status string in a JSON message. The ping route also returns the status after it applies the ping. Both routes use the prefix and middleware from `cron-monitor.api`.
 
-The status endpoint returns HTTP 200 with `{"message":"not found"}` for an unknown hash. The ping route returns HTTP 404 in the same case.
+The status endpoint returns HTTP 404 with `{"message":"not found"}` for an unknown hash, like the ping route.
