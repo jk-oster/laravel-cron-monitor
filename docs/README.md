@@ -19,7 +19,7 @@ features:
     details: "Set a frequency in minutes or a cron expression. The next due date is recalculated after every ping."
   - title: Mail and Slack
     details: "Notification classes and channels are configured per event in config/cron-monitor.php."
-footer: "Made with ❤️ by <a href='https://jakobosterberger.com'>Jakob Osterberger</a> (c) 2024"
+footer: "Made with ❤️ by <a href='https://jakobosterberger.com'>Jakob Osterberger</a> © 2024. All Rights Reserved."
 footerHtml: true
 next:
   text: How it works
