@@ -24,7 +24,7 @@ The diagram shows the transitions that pings and the health check can cause. `un
 
 ## Creating a monitor
 
-The model has no create command. `CronMonitor::create()` fills the row. The `creating` hook assigns `Str::uuid()` to `hash` only when it is empty and uses `cron-monitor.timezone` when no `timezone` is given. The migration defaults `enabled` to `true`, `frequency_in_minutes` to `60`, `grace_period_in_minutes` to `5`, `timezone` to `UTC`, and both status columns to `unknown`.
+The `cron-monitor:create` command and `CronMonitor::create()` both fill the row. The `creating` hook assigns `Str::uuid()` to `hash` only when it is empty and uses `cron-monitor.timezone` when no `timezone` is given. The migration defaults `enabled` to `true`, `frequency_in_minutes` to `60`, `grace_period_in_minutes` to `5`, `timezone` to `UTC`, and both status columns to `unknown`.
 
 The `saving` hook fills `status_last_change_date` when it is empty, and calculates `next_due_date` when it is empty. On a new row `last_check_date` is empty, so the first due date is now plus `frequency_in_minutes` plus `grace_period_in_minutes`, even when a `cron_expression` is set. The cron expression takes over after the first ping, because the calculation only uses it when `last_check_date` exists. An explicitly supplied `next_due_date` is kept on create and on update.
 

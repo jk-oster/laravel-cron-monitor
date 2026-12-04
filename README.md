@@ -38,7 +38,19 @@ The config lives at `config/cron-monitor.php`. Slack reads `CRON_MONITOR_SLACK_W
 
 ## Create a monitor
 
-There is no artisan command that creates a monitor. Create the model directly:
+Create a monitor with the artisan command:
+
+```bash
+php artisan cron-monitor:create "Nightly invoice export" \
+  --description="Exports paid invoices" \
+  --frequency=1440 \
+  --grace=10 \
+  --timezone="Europe/Vienna"
+```
+
+The command prints the hash, the ping URL, and the next due date. Use `--cron="0 2 * * *"` instead of `--frequency` for a calendar schedule, and `--disabled` to create the monitor paused.
+
+You can also create the model directly:
 
 ```php
 use JkOster\CronMonitor\Models\CronMonitor;
@@ -95,6 +107,7 @@ The scheduler itself has to run. Use `php artisan schedule:work` locally and the
 
 | Command | What it does |
 | --- | --- |
+| `cron-monitor:create <name> [options]` | Creates a monitor and prints its hash and ping URL. Options: `--description`, `--frequency`, `--grace`, `--cron`, `--timezone`, `--disabled`. |
 | `cron-monitor:process-checks [--force]` | Checks enabled monitors that are due and marks late monitors as down. `--force` also checks monitors that are not due or already down. |
 | `cron-monitor:sync-file <path> [--delete-missing]` | Creates or updates monitors from a JSON file. A supplied `hash` is preserved. Invalid JSON aborts without changes. `--delete-missing` removes rows whose hash is not in the file. |
 

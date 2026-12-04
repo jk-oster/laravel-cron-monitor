@@ -150,10 +150,11 @@ All three implement `ShouldBroadcast` and `ShouldQueue`. The channels are privat
 
 | Signature | Description |
 | --- | --- |
+| `cron-monitor:create {name} {--d\|description=} {--f\|frequency=60} {--g\|grace=5} {--c\|cron=} {--t\|timezone=} {--disabled}` | Creates a monitor and prints its hash, ping URL, and next due date. Validates the cron expression, frequency, grace period, and timezone. |
 | `cron-monitor:process-checks {--f\|force}` | Checks enabled monitors and prints healthy and unhealthy counts. `--force` checks monitors that are not due or already down. |
 | `cron-monitor:sync-file {path} {--delete-missing}` | Creates or updates monitors from a JSON file. Keeps the `hash` from the file and generates one when it is missing. `--delete-missing` removes rows whose hash is not in the file. Aborts without changing anything when the file is not valid JSON. |
 
-Both commands extend `Commands\BaseCommand`.
+All commands extend `Commands\BaseCommand`.
 
 ## Exceptions
 

@@ -16,13 +16,23 @@ next:
 
 # Usage
 
-The package has two artisan commands and two HTTP endpoints. Monitors themselves are Eloquent models, so create, change, and remove them with the model.
+The package has three artisan commands and two HTTP endpoints. Monitors themselves are Eloquent models, so the command and the model can both create them, and Eloquent changes or removes them.
 
 ## Managing monitors
 
-There is no `cron-monitor:create`, `cron-monitor:delete`, `cron-monitor:enable`, `cron-monitor:disable`, or `cron-monitor:list` command. The only commands are `cron-monitor:process-checks` and `cron-monitor:sync-file`.
+Create a monitor with the artisan command:
 
-Create a monitor with the model:
+```bash
+php artisan cron-monitor:create "Nightly invoice export" \
+  --description="Exports paid invoices to the accounting system" \
+  --frequency=1440 \
+  --grace=10 \
+  --timezone="Europe/Vienna"
+```
+
+The command prints the hash, the ping URL, and the next due date. `--cron="0 2 * * *"` uses a calendar schedule instead of the frequency, and `--disabled` creates the monitor paused. Names are not unique; the hash identifies the monitor.
+
+The model is also available when you need to set attributes the command does not expose:
 
 ```php
 use JkOster\CronMonitor\Models\CronMonitor;

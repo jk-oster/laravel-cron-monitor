@@ -75,16 +75,14 @@ The [configuration reference](/advanced-usage.md#configuration) lists every key.
 
 Create a monitor:
 
-```php
-use JkOster\CronMonitor\Models\CronMonitor;
-
-$monitor = CronMonitor::create([
-    'name' => 'Nightly invoice export',
-    'frequency_in_minutes' => 1440,
-    'grace_period_in_minutes' => 10,
-    'timezone' => 'Europe/Vienna',
-]);
+```bash
+php artisan cron-monitor:create "Nightly invoice export" \
+  --frequency=1440 \
+  --grace=10 \
+  --timezone="Europe/Vienna"
 ```
+
+The command prints the hash and the ping URL.
 
 Ping it when the job succeeds:
 

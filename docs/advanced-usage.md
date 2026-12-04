@@ -16,7 +16,7 @@ next:
 
 # Advanced usage
 
-Most projects create a handful of monitors with the model. Large installations can keep the monitor definitions in a JSON file and sync them with one command.
+Most projects create a handful of monitors with `cron-monitor:create` or the model. Large installations can keep the monitor definitions in a JSON file and sync them with one command.
 
 ## Syncing monitors from a file
 
