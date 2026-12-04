@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-US" data-appearance="auto">
+  <head>
+    <script>
+      ;(() => {
+        const root = document.documentElement
+        // appearance is injected into this template at build time, so the very
+        // first paint can follow the site config instead of only the browser
+        // preferences and the storage
+        const appearance = root.dataset.appearance || 'auto'
+        const prefersDark = window.matchMedia(
+          '(prefers-color-scheme: dark)',
+        ).matches
+        let isDark = false
+
+        if (appearance === 'force-dark') {
+          isDark = true
+        } else if (appearance === 'force-auto') {
+          isDark = prefersDark
+        } else if (appearance === 'light') {
+          isDark = false
+        } else {
+          const fallback = appearance === 'dark' ? 'dark' : 'auto'
+          const preference =
+            localStorage.getItem('vuepress-color-scheme') || fallback
+
+          isDark = preference === 'auto' ? prefersDark : preference === 'dark'
+        }
+
+        root.dataset.theme = isDark ? 'dark' : 'light'
+      })()
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="VuePress 2.0.0-rc.33" />
+    <style>
+      :root {
+        --vp-c-bg: #fff;
+      }
+
+      html[data-theme='dark'] {
+        --vp-c-bg: #1b1b1f;
+      }
+
+      html,
+      body {
+        background-color: var(--vp-c-bg);
+      }
+
+      /* the theme css is loaded asynchronously, so the first paint has to use
+         the theme text color to avoid a flash of the browser default color */
+      body {
+        color: #3c3c43;
+      }
+
+      html[data-theme='dark'] body {
+        color: #dfdfd6;
+      }
+    </style>
+    <title>Cron Monitor for laravel</title><meta name="description" content="laravel package to monitor external cron jobs. Inspired by spatie uptime monitor">
+    <link rel="preload" href="/laravel-cron-monitor/assets/style-DKEXSetM.css" as="style"><link rel="stylesheet" href="/laravel-cron-monitor/assets/style-DKEXSetM.css">
+    <link rel="modulepreload" href="/laravel-cron-monitor/assets/app-7zybQa4S.js"><link rel="modulepreload" href="/laravel-cron-monitor/assets/404.html-CX0MIdpZ.js">
+    
+  </head>
+  <body>
+    <div id="app"><!--[--><div class="vp-theme-container" data-v-ba820bf7><!--[--><!--]--><!--[--><span tabindex="-1" data-v-15f0e8da></span><a href="#vp-content" class="vp-skip-link visually-hidden" data-v-15f0e8da>Skip to content</a><!--]--><!----><header class="vp-nav" data-v-a47e4b2b><div class="vp-navbar has-sidebar top" data-v-a47e4b2b data-v-23cd1fe0><div class="wrapper" data-v-23cd1fe0><div class="container" data-v-23cd1fe0><div class="title" data-v-23cd1fe0><div class="vp-navbar-title has-sidebar" data-v-23cd1fe0 data-v-ad3684f3><a class="route-link title" href="/laravel-cron-monitor/" title="Cron Monitor for laravel" data-v-ad3684f3><!--[--><!--]--><!----><span data-v-ad3684f3>Cron Monitor for laravel</span><!--[--><!--]--></a></div></div><div class="content" data-v-23cd1fe0><div class="content-body" data-v-23cd1fe0><!--[--><!--]--><div class="vp-navbar-search search" data-v-23cd1fe0 data-v-9e563bce><form class="search-box" role="search" data-v-9e563bce><input type="search" placeholder="Search" autocomplete="off" spellcheck="false" value><!----></form></div><nav aria-label="Main Navigation" class="vp-nav-menu vp-navbar-menu menu" data-v-23cd1fe0 data-v-a734ac95><ul class="list" data-v-a734ac95><!--[--><li class="" data-v-a734ac95><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link active" href="/laravel-cron-monitor/" aria-current="page" data-v-a734ac95 data-v-0347ce0d data-v-1dffcb29><!--[--><!----><span dir="auto" data-v-0347ce0d>Guide</span><!--]--></a></li><li class="" data-v-a734ac95><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link" href="/laravel-cron-monitor/overview.html" data-v-a734ac95 data-v-0347ce0d data-v-1dffcb29><!--[--><!----><span dir="auto" data-v-0347ce0d>Overview</span><!--]--></a></li><li class="" data-v-a734ac95><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link" href="/laravel-cron-monitor/usage.html" data-v-a734ac95 data-v-0347ce0d data-v-1dffcb29><!--[--><!----><span dir="auto" data-v-0347ce0d>Usage</span><!--]--></a></li><li class="" data-v-a734ac95><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link" href="/laravel-cron-monitor/advanced-usage.html" data-v-a734ac95 data-v-0347ce0d data-v-1dffcb29><!--[--><!----><span dir="auto" data-v-0347ce0d>Advanced</span><!--]--></a></li><li class="" data-v-a734ac95><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link" href="/laravel-cron-monitor/reference.html" data-v-a734ac95 data-v-0347ce0d data-v-1dffcb29><!--[--><!----><span dir="auto" data-v-0347ce0d>Reference</span><!--]--></a></li><li class="" data-v-a734ac95><a class="vp-link link vp-external-link-icon vp-nav-menu-link vp-navbar-menu-link" href="https://jakobosterberger.com" target="_blank" rel="noreferrer" data-v-a734ac95 data-v-0347ce0d data-v-1dffcb29><!--[--><!----><span dir="auto" data-v-0347ce0d>Author</span><!--]--></a></li><li class="" data-v-a734ac95><a class="vp-link link vp-external-link-icon vp-nav-menu-link vp-navbar-menu-link" href="https://jakobosterberger.com/posts" target="_blank" rel="noreferrer" data-v-a734ac95 data-v-0347ce0d data-v-1dffcb29><!--[--><!----><span dir="auto" data-v-0347ce0d>Blog</span><!--]--></a></li><!--]--></ul></nav><!----><div class="vp-nav-appearance vp-navbar-appearance appearance" data-v-23cd1fe0 data-v-7f450c8d><!----><button class="vp-switch vp-switch-appearance" type="button" role="switch" title aria-label="Appearance" aria-checked="false" data-v-7f450c8d data-v-cc5e01b3 data-v-73916f73><span class="check" data-v-73916f73><span class="icon" data-v-73916f73><!--[--><span class="vpi-sun sun" aria-hidden="true" data-v-cc5e01b3></span><span class="vpi-moon moon" aria-hidden="true" data-v-cc5e01b3></span><!--]--></span></span></button></div><!----><!----><!--[--><!--]--><button type="button" class="vp-navbar-hamburger hamburger" aria-label="Menu" aria-expanded="false" data-v-23cd1fe0 data-v-5e69d8ed><span class="container" aria-hidden="true" data-v-5e69d8ed><span class="top" data-v-5e69d8ed></span><span class="middle" data-v-5e69d8ed></span><span class="bottom" data-v-5e69d8ed></span></span></button></div></div></div></div><div class="divider" data-v-23cd1fe0><div class="divider-line" data-v-23cd1fe0></div></div></div><!----></header><div class="vp-local-nav has-sidebar empty" data-v-0674c8c3><div class="container" data-v-0674c8c3><button type="button" class="menu" aria-expanded="false" aria-controls="vp-sidebar-nav" data-v-0674c8c3><span class="vpi-text-align-start menu-icon" aria-hidden="true" data-v-0674c8c3></span><span class="menu-text" data-v-0674c8c3>Menu</span></button><div class="vp-local-nav-outline-dropdown" style="--vp-vh:0px;" data-allow-mismatch="style" data-v-0674c8c3 data-v-642cf7a6><button type="button" data-v-642cf7a6>Return to top</button><!----></div></div></div><aside class="vp-sidebar" data-v-7a74f039><div class="curtain" data-v-7a74f039></div><nav class="nav" id="vp-sidebar-nav" aria-labelledby="sidebar-aria-label" tabindex="-1" data-v-7a74f039><span class="visually-hidden" id="sidebar-aria-label" data-v-7a74f039> Sidebar Navigation </span><!--[--><!--]--><!--[--><div class="no-transition group" data-v-0498e9be><div class="vp-sidebar-item level-0 has-active" data-v-0498e9be data-v-db0a12d3><!----><ul class="items" data-v-db0a12d3><li data-v-db0a12d3><!--[--><div class="vp-sidebar-item level-1 is-link is-active has-active" data-v-db0a12d3><div class="item" data-v-db0a12d3><div class="indicator" data-v-db0a12d3></div><a class="route-link vp-link link link" href="/laravel-cron-monitor/" aria-current="page" data-v-db0a12d3 data-v-1dffcb29><!--[--><p class="text" data-v-db0a12d3><!----><bdi data-v-db0a12d3>Getting started</bdi></p><!--]--></a><!----></div><!----></div><div class="vp-sidebar-item level-1 is-link" data-v-db0a12d3><div class="item" data-v-db0a12d3><div class="indicator" data-v-db0a12d3></div><a class="route-link vp-link link link" href="/laravel-cron-monitor/overview.html" data-v-db0a12d3 data-v-1dffcb29><!--[--><p class="text" data-v-db0a12d3><!----><bdi data-v-db0a12d3>How it works</bdi></p><!--]--></a><!----></div><!----></div><div class="vp-sidebar-item level-1 is-link" data-v-db0a12d3><div class="item" data-v-db0a12d3><div class="indicator" data-v-db0a12d3></div><a class="route-link vp-link link link" href="/laravel-cron-monitor/usage.html" data-v-db0a12d3 data-v-1dffcb29><!--[--><p class="text" data-v-db0a12d3><!----><bdi data-v-db0a12d3>Usage</bdi></p><!--]--></a><!----></div><!----></div><div class="vp-sidebar-item level-1 is-link" data-v-db0a12d3><div class="item" data-v-db0a12d3><div class="indicator" data-v-db0a12d3></div><a class="route-link vp-link link link" href="/laravel-cron-monitor/advanced-usage.html" data-v-db0a12d3 data-v-1dffcb29><!--[--><p class="text" data-v-db0a12d3><!----><bdi data-v-db0a12d3>Advanced usage</bdi></p><!--]--></a><!----></div><!----></div><div class="vp-sidebar-item level-1 is-link" data-v-db0a12d3><div class="item" data-v-db0a12d3><div class="indicator" data-v-db0a12d3></div><a class="route-link vp-link link link" href="/laravel-cron-monitor/reference.html" data-v-db0a12d3 data-v-1dffcb29><!--[--><p class="text" data-v-db0a12d3><!----><bdi data-v-db0a12d3>API reference</bdi></p><!--]--></a><!----></div><!----></div><!--]--></li></ul></div></div><!--]--><!--[--><!--]--></nav></aside><div class="vp-content has-sidebar" id="vp-content" vp-content data-v-dd9c3b70><!--[--><div class="vp-not-found" data-v-dd9c3b70 data-v-793f8931><p class="code" data-v-793f8931>404</p><h1 class="title" data-v-793f8931><bdi data-v-793f8931>PAGE NOT FOUND</bdi></h1><div class="divider" data-v-793f8931></div><blockquote class="quote" data-v-793f8931><bdi data-v-793f8931>But if you don&#39;t change your direction, and if you keep looking, you may end up where you are heading.</bdi></blockquote><div class="action" data-v-793f8931><a class="link" href="/laravel-cron-monitor/" aria-label="go to home" data-v-793f8931><bdi data-v-793f8931>Take me home</bdi></a></div></div><!--]--></div><!----><!--[--><!--]--></div><!--[--><!----><!--]--><!--]--></div>
+    <script type="module" src="/laravel-cron-monitor/assets/app-7zybQa4S.js" defer></script>
+  </body>
+</html>
