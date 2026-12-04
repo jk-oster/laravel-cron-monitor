@@ -6,6 +6,7 @@ namespace JkOster\CronMonitor;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use JkOster\CronMonitor\Commands\CreateMonitor;
 use JkOster\CronMonitor\Commands\ProcessCronCheck;
 use JkOster\CronMonitor\Commands\SyncFile;
 use JkOster\CronMonitor\Notifications\NotificationsEventHandler;
@@ -51,10 +52,12 @@ class CronMonitorServiceProvider extends ServiceProvider
             $this->app['events']->subscribe(NotificationsEventHandler::class);
         }
 
+        $this->app->bind('command.cron-monitor:create', CreateMonitor::class);
         $this->app->bind('command.cron-monitor:process-checks', ProcessCronCheck::class);
         $this->app->bind('command.cron-monitor:sync-file', SyncFile::class);
 
         $this->commands([
+            'command.cron-monitor:create',
             'command.cron-monitor:process-checks',
             'command.cron-monitor:sync-file',
         ]);

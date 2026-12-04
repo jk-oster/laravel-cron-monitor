@@ -1,14 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor;
 
 use Illuminate\Support\Collection;
+use JkOster\CronMonitor\Data\NewCronMonitor;
 use JkOster\CronMonitor\Exceptions\InvalidConfiguration;
 use JkOster\CronMonitor\Models\CronMonitor;
 use JkOster\CronMonitor\Models\Enums\CronMonitorStatus;
 
 class CronMonitorRepository
 {
+    public static function create(NewCronMonitor $monitor): CronMonitor
+    {
+        $modelClass = static::determineMonitorModel();
+
+        return $modelClass::create([
+            'name' => $monitor->name,
+            'description' => $monitor->description,
+            'enabled' => $monitor->enabled,
+            'frequency_in_minutes' => $monitor->frequencyInMinutes,
+            'grace_period_in_minutes' => $monitor->gracePeriodInMinutes,
+            'timezone' => $monitor->timezone,
+            'cron_expression' => $monitor->cronExpression,
+        ]);
+    }
+
     public static function getByHash(string $hash): ?CronMonitor
     {
         return self::query()->where('hash', '=', $hash)->first();
