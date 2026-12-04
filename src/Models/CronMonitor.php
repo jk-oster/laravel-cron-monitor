@@ -21,12 +21,12 @@ use JkOster\CronMonitor\Models\Traits\SupportsCronHealthCheck;
  * @property string $status
  * @property string|null $cron_expression
  * @property string $timezone
- * @property Carbon $next_due_date
- * @property int $frequency_in_minutes
- * @property int $grace_period_in_minutes
+ * @property Carbon|null $next_due_date
+ * @property int|null $frequency_in_minutes
+ * @property int|null $grace_period_in_minutes
  * @property Carbon|null $last_check_date
  * @property Carbon|null $last_check_failed_date
- * @property Carbon $status_last_change_date
+ * @property Carbon|null $status_last_change_date
  * @property string|null $failure_reason
  * @property string $last_ping_status
  * @property Carbon|null $created_at

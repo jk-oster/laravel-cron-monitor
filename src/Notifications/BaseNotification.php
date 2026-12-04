@@ -1,29 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor\Notifications;
 
 use Illuminate\Notifications\Notification;
 
 abstract class BaseNotification extends Notification
 {
-    public function __construct(protected $event) {}
+    public function __construct(protected object $event) {}
 
     /**
      * Get the notification's delivery channels.
      *
-     * @param  mixed  $notifiable
-     * @return array
+     * @return array<int, string>
      */
-    public function via(object $notifiable)
+    public function via(object $notifiable): array
     {
-        return config('cron-monitor.notifications.notifications.'.static::class);
+        $channels = config('cron-monitor.notifications.notifications.'.static::class);
+
+        return is_array($channels) ? $channels : [];
     }
 
     public function getLocationDescription(): string
     {
-        $configuredLocation = config('cron-monitor.notifications.location');
+        $configuredLocation = (string) config('cron-monitor.notifications.location', '');
 
-        if ($configuredLocation == '') {
+        if ($configuredLocation === '') {
             return '';
         }
 

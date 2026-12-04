@@ -88,7 +88,9 @@ class CreateMonitor extends BaseCommand
         $this->line("Hash: {$monitor->hash}");
         $this->line('Ping URL: '.url(config('cron-monitor.api.prefix').'/ping/'.$monitor->hash));
 
-        $this->line('Next due: '.$monitor->next_due_date->toDateTimeString());
+        if ($monitor->next_due_date !== null) {
+            $this->line('Next due: '.$monitor->next_due_date->toDateTimeString());
+        }
 
         if (! config('cron-monitor.api.enabled')) {
             $this->warn('The API routes are disabled. Enable cron-monitor.api.enabled before using the ping URL.');

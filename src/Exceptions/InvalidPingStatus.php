@@ -1,11 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor\Exceptions;
 
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
+/** @phpstan-consistent-constructor */
 class InvalidPingStatus extends Exception
 {
     public static function receivedPingStatusIsInvalid(string $status): self

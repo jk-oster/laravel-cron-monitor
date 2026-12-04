@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor\Exceptions;
 
 use Carbon\CarbonInterface;
 use Exception;
 
+/** @phpstan-consistent-constructor */
 class InvalidPeriod extends Exception
 {
     public static function startDateMustComeBeforeEndDate(CarbonInterface $startDateTime, CarbonInterface $endDateTime): self

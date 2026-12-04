@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JkOster\CronMonitor;
 
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use JkOster\CronMonitor\Models\CronMonitor;
 
 class CronMonitorCollection extends Collection
 {
-    public function checkHealth($force = false): void
+    public function checkHealth(bool $force = false): void
     {
         $now = Carbon::now();
 

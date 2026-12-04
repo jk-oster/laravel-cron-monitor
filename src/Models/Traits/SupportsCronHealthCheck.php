@@ -71,7 +71,7 @@ trait SupportsCronHealthCheck
 
     public function statusExpired(): bool
     {
-        return $this->next_due_date && $this->next_due_date->isPast();
+        return $this->next_due_date !== null && $this->next_due_date->isPast();
     }
 
     public function calculateNextDueDate(?DateTime $currentTime = null, \DateTimeZone|string|null $tz = null): DateTime
@@ -135,7 +135,7 @@ trait SupportsCronHealthCheck
 
         if (! $isDown && ! $isUnknown) {
             $nextDueDate = $this->calculateNextDueDateWithGracePeriod($now->toDateTime(), $tz);
-            $this->next_due_date = $nextDueDate;
+            $this->next_due_date = Carbon::instance($nextDueDate);
         }
 
         if ($isDown || $isUnknown) {
